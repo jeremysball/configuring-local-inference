@@ -40,6 +40,16 @@ Temperature changes concentration. Top-k caps candidate count. Top-p keeps cumul
 - Slowdown → separate startup, time to first token, prompt tokens per second, decode tokens per second and cache reuse. Log RAM, VRAM, swap and offloaded layers at short, medium and long history. Repeat warm. Compare fixed output lengths. Record the first reproducible slowdown and competing workloads.
 - Context loss → verify actual per-slot capacity in startup logs and /slots. For a self-pair use one loaded model and two slots. Verify routing and isolation with distinct histories. Reserve output plus template and safety margin. At 24,576 per slot and 4,096 output, consider compacting near 18,000 input tokens. Checkpoint the complete history, summarize older turns via an approved local OMP session, retain recent turns verbatim, recount and test recall. Label the intervention.
 
+### OMP checks from a real Qwen run
+
+In OMP 19.3, a custom system prompt plus disabled tools, skills, extensions and context files still produced a workstation block, coding instructions and a working-directory reminder. In an open conversation the models proposed building an app and claimed shell access. Check the actual tool list and execution logs before believing a claimed action.
+
+A single visible reply can trigger a separate background handoff. Log a unique request ID, role sequence, purpose, slot, timestamp, token usage and finish reason per request. A turn number alone can overwrite the evidence. Match the returned stream to the saved assistant reply. Check for extra handoff calls, cancellations and retries if a slot looks stuck. A healthy HTTP status alone does not show decoding progress.
+
+For an isolated 24,576-token slot on this version, we switched compaction.asyncEnabled off, left compaction.enabled on, set compaction.thresholdTokens to 18,000, compaction.reserveTokens to 5,500 and compaction.keepRecentTokens to 6,000. Verify these names and effective values with the installed OMP config list. Confirm the actual trigger and retention by inspecting the session. Treat this as a diagnostic setting. Do not apply it globally.
+
+Keep CPU weight scans and GPU generation sequential on a memory-constrained WSL host. Record competing jobs and separate cold starts and retries from warm decode measurements. If a restart is necessary, preserve completed rows and both histories. Verify the last user message has not already been appended before replaying it.
+
 ## 5. Verify independently before recommending
 
 Replay identical prefixes at paired seeds, ideally three or more, including a held-out case. Compare direct and client routes. Record exact text, seed, stop, token counts, latency, slot and settings. A seed cannot guarantee identical floating-point execution. Keep a rollback preset. Separate a one-run observation from a general fix.
