@@ -1,17 +1,37 @@
 ---
 name: configuring-local-inference
-description: Configure and verify local LLM inference for chat, self-play or coding. Use for new checkpoints, GGUF, llama.cpp, OMP, SillyTavern, repeated replies, nonsense, cutoffs, context loss, slowdowns or unexplained client differences.
+description: Use before selecting, downloading, hosting, benchmarking or judging any local model. Covers generative and decision models, classification, embeddings, diffusion, reasoning, self-play, GGUF, llama.cpp, CUDA, OMP, client settings, repetition, cutoffs and speed.
 ---
 
 # Configuring local inference
 
 Establish one reproducible direct-server baseline. Then send the same history through the intended client. Change one thing per comparison. Keep experiments isolated until the user approves any persistent default change.
 
+## Before spending compute
+
+- Apply this workflow before choosing a checkpoint and again after changing model, precision, runtime, template, client, mode or harness. Include it in delegated plans and scheduled restarts. Check prior runs by exact model ID, task, split and interface. Resolve aliases to recorded versions. Retrieve original evaluation rows before citing a winner.
+- Write a run manifest with intended behavior, measured evidence, acceptance criteria, unresolved checks and resume location. Mark each gate passed, failed, unverified or inapplicable. Hold scale-up and recommendations until the relevant checks pass. A smoke test can establish plumbing while leaving quality untested.
+- For local decision models also read calling-decision-models when available. Apply the typed decision checks below even when a general text generator supplies the backbone.
+
+## Decision models and classifiers
+
+- Verify the exact decision head, publisher SDK, preprocessing, input order, label mapping, calibration, decision threshold and output contract. Check for omitted heads in conversions. For answer-slot scoring confirm the positions, option tokens, masking and temperature against the publisher implementation. Never impose generation presets on a classifier.
+- Check the effective token limit of the compiled artifact, including instructions, options, state and reserved positions. Measure what the runtime actually retained. Run short and boundary probes with decisive evidence at both ends. Fail or route long inputs explicitly. Count missing answers and truncation.
+- Give each runtime its native recommended setup and equal tuning opportunity on a disjoint development set. Also run a matched-input comparison. Use concise mutually exclusive options, include unknown or mixed when appropriate, separate questions that interfere, and condition downstream questions on their prerequisites. Check key and description handling, permutations, repeated runs, prewarming and probability normalization.
+- Freeze reference labels, denominators, splits and scoring before evaluation. Use per-class results, coverage, order stability and appropriate calibration metrics. Keep prompt development separate from held-out tests. Preserve abstentions, errors and paired disagreements. Distinguish consistency from correctness. Independently check outcomes using original artifacts, tests and observed state changes. For repeated actions check the content actually visible after filters, truncation and compaction.
+- Verify local hosting on loopback with bounded requests, concurrency and idle memory. Record actual offload, thermal and contention conditions, swap, cold load, warm latency and sustained pressure. Prove reload and fail-closed behavior before unattended use. Check the largest viable checkpoint against a smaller baseline. Parameter count alone cannot establish utility.
+
 ## 1. Identify the model and its contract
 
 - Record the exact publisher, checkpoint revision, base versus instruct, tokenizer, conversion tool and version, quantization, adapter base and scale, backend build and hardware. Check hashes and loaded tensor warnings. A similar family name is insufficient.
 - Start at the publisher’s model card for the task and thinking mode. Inspect generation_config.json, tokenizer_config.json, chat_template.jinja and special token IDs at the same revision. Compare the conversion’s embedded template and metadata. Follow the quantizer’s notes and the installed server’s help. Record conflicts and test both choices explicitly.
 - Use community presets as leads. Trace the actual order of model defaults, server flags, per-request fields, client presets and proxies. A GUI slider can be omitted, renamed, clamped or ignored. Save a redacted request and the resolved sampler settings. Never log credentials.
+
+### Verify execution mode separately from model loading
+
+- Check the task-specific publisher evaluation recipe before choosing a default. Record reasoning disabled, automatic or forced, its budget and final answer allowance. Compare the rendered assistant prefix, actual token stream, parser and stop reason. Account separately for reasoning and visible tokens without exposing private reasoning. Preserve prior reasoning only where required by the native template. Keep it out of the partner's user messages.
+- Confirm specialized execution from runtime counters and controlled replay. For speculative or diffusion decoding verify draft tensors, accepted and rejected positions, target corrections, stop handling and parity with the appropriate reference. Distinguish accepted-output share from draft acceptance rate. Report baseline and accelerated throughput separately, excluding audit replay. File compatibility, GPU detection and a matching architecture name do not prove acceleration.
+- Compare under the same context, tasks, precision, seeds and budgets. Disclose each intentional change. Treat forced-choice tests, unrestricted generation, implementation checks and graded task success as separate outcomes. Avoid capability claims from tiny probes, disabled reasoning or unsupported modes.
 
 ## 2. Inspect the prompt before tuning randomness
 
@@ -40,15 +60,11 @@ Temperature changes concentration. Top-k caps candidate count. Top-p keeps cumul
 - Slowdown → separate startup, time to first token, prompt tokens per second, decode tokens per second and cache reuse. Log RAM, VRAM, swap and offloaded layers at short, medium and long history. Repeat warm. Compare fixed output lengths. Record the first reproducible slowdown and competing workloads.
 - Context loss → verify actual per-slot capacity in startup logs and /slots. For a self-pair use one loaded model and two slots. Verify routing and isolation with distinct histories. Reserve output plus template and safety margin. At 24,576 per slot and 4,096 output, consider compacting near 18,000 input tokens. Checkpoint the complete history, summarize older turns via an approved local OMP session, retain recent turns verbatim, recount and test recall. Label the intervention.
 
-### OMP checks from a real Qwen run
+### Orchestration and recovery
 
-In OMP 19.3, a custom system prompt plus disabled tools, skills, extensions and context files still produced a workstation block, coding instructions and a working-directory reminder. In an open conversation the models proposed building an app and claimed shell access. Check the actual tool list and execution logs before believing a claimed action.
+Inspect the final system and user messages for injected workspace details, coding instructions and role reminders. Verify advertised tools against the execution log. Record request identifiers, purpose, role sequence, slot, timings, token use and finish reason for visible replies, background handoffs, cancellations and retries. Match each returned stream to its stored reply.
 
-A single visible reply can trigger a separate background handoff. Log a unique request ID, role sequence, purpose, slot, timestamp, token usage and finish reason per request. A turn number alone can overwrite the evidence. Match the returned stream to the saved assistant reply. Check for extra handoff calls, cancellations and retries if a slot looks stuck. A healthy HTTP status alone does not show decoding progress.
-
-For an isolated 24,576-token slot on this version, we switched compaction.asyncEnabled off, left compaction.enabled on, set compaction.thresholdTokens to 18,000, compaction.reserveTokens to 5,500 and compaction.keepRecentTokens to 6,000. Verify these names and effective values with the installed OMP config list. Confirm the actual trigger and retention by inspecting the session. Treat this as a diagnostic setting. Do not apply it globally.
-
-Keep CPU weight scans and GPU generation sequential on a memory-constrained WSL host. Record competing jobs and separate cold starts and retries from warm decode measurements. If a restart is necessary, preserve completed rows and both histories. Verify the last user message has not already been appended before replaying it.
+Check the installed client's compaction configuration and verify trigger, summary and retention against the actual session. Isolate changes. Serialize competing workers on constrained hosts. Use an exclusive lock, atomic checkpoints and input hashes. After an interruption check for running children and already committed turns before resuming. Preserve partial or failed outputs separately.
 
 ## 5. Verify independently before recommending
 
