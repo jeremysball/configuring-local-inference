@@ -29,3 +29,5 @@ Open [SKILL.md](SKILL.md) to read the instructions. To install it in a project t
 mkdir -p .agents/skills
 git clone https://github.com/jeremysball/configuring-local-inference.git .agents/skills/configuring-local-inference
 ```
+
+[MIT license](LICENSE.md)
